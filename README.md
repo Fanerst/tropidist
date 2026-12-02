@@ -40,7 +40,9 @@ Bin Cheng, Naixu Guo and Feng Pan, [arXiv:2611.08247](https://arxiv.org/abs/2611
 ## Quick start
 
 Requirements: Python 3.9 or later, Stim 1.15 or later, NumPy, and a C compiler available as `cc`. The kernels are
-compiled on first use, with OpenMP where the compiler supports it. Run every command from the repository root.
+compiled on first use, with OpenMP where the compiler supports it. Apple's clang has no OpenMP: on macOS, install
+Homebrew's LLVM or libomp (`brew install llvm` or `brew install libomp`) and the kernels are rebuilt with it at the
+next start; without either they run on one thread. Run every command from the repository root.
 
 ```sh
 python -m venv .venv
@@ -61,6 +63,10 @@ with `dp=2`). For a CSS memory circuit whose detectors carry the coordinates (ch
 reduction to one memory basis, the time collapse, lifting and the translations of the detector coordinates. This
 holds for the circuits in `circuits/` and those built in `papers/`. Other circuits are searched on their full detector
 error model.
+
+`--time-limit` is a hard limit on the solver: at the limit the run stops and writes its record with status `timeout`
+and the bounds proved until then, within a few seconds. For a circuit, exporting the instance before the run and
+replaying the fault set after it come on top of the limit.
 
 The record holds:
 - `lower_bound` and `upper_bound`;

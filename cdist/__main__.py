@@ -12,7 +12,14 @@ CSS code, H = H_X and L = L_X give the distance d_Z.
 
 The run is bench/adapters/ours_pipeline.py with dp=2, the configuration of every reported benchmark run, on an
 instance exported as the benchmark exports its own.  The record holds the certified lower and upper bounds, the log
-of every threshold, and the fault set that attains the upper bound.  The default time limit 0 means none.
+of every threshold, and the fault set that attains the upper bound.
+
+--time-limit is a hard limit on the solver: at the limit its worker process is stopped, and the record is written
+with status "timeout" and the bounds proved until then, within a few seconds (the default 0 means no limit).  For a
+circuit, exporting the instance before the run and replaying the fault set after it come on top of the limit.
+
+--threads sets the OpenMP threads of the C kernels.  Kernels built without OpenMP run on one thread; Apple's clang has
+no OpenMP, so on macOS install Homebrew's llvm or libomp and the kernels are rebuilt with it (cdist/cbuild.py).
 """
 import argparse
 import json
@@ -76,6 +83,11 @@ def main():
     name = os.path.splitext(os.path.basename(source))[0]
     out = os.path.abspath(a.out or name + ".distance.json")
     config = a.config if "dp=" in a.config else ",".join(x for x in ("dp=2", a.config) if x)
+    if a.threads > 1:
+        from . import cbuild, search
+        if not cbuild.has_openmp(search._build()):
+            print("note: the kernels were built without OpenMP and run on one thread; on macOS, install Homebrew's "
+                  "llvm or libomp to enable --threads (see cdist/cbuild.py)", flush=True)
     with tempfile.TemporaryDirectory(prefix="cdist_") as tmp:
         directory = os.path.join(tmp, name)
         if a.circuit:

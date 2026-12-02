@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import ctypes
-import glob
 import os
-import subprocess
-import sys
 import time
 
 import numpy as np
@@ -26,27 +23,9 @@ def final_value(entry):
 
 
 def build(force=False):
-    """Compile viterbi.c next to this file and return the library path."""
-    src = os.path.join(_HERE, "viterbi.c")
-    out = os.path.join(_HERE, "libviterbi.so")
-    if not force and os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
-        return out
-    base = ["cc", "-O3", "-shared", "-fPIC", src, "-o", out]
-    attempts = []
-    if sys.platform == "darwin":
-        for sdk in sorted(glob.glob("/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk")):
-            attempts.append(base + ["-isysroot", sdk])
-        attempts.append(base)
-    else:
-        attempts.append(base + ["-march=native", "-fopenmp"])
-        attempts.append(base + ["-fopenmp"])
-    err = None
-    for cmd in attempts:
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode == 0:
-            return out
-        err = r.stderr
-    raise RuntimeError(f"could not build viterbi kernel: {err}")
+    """Compile viterbi.c next to this file and return the library path (cdist/cbuild.py)."""
+    from . import cbuild
+    return cbuild.build(os.path.join(_HERE, "viterbi.c"), os.path.join(_HERE, "libviterbi.so"), force=force)
 
 
 def lib():

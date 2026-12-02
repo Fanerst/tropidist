@@ -31,12 +31,9 @@ slots) and CTables (sparse_dp.c: one packed uint64 per state, up to 56 slots).
 from __future__ import annotations
 
 import ctypes
-import glob
 import heapq
 import math
 import os
-import subprocess
-import sys
 import time
 
 import numpy as np
@@ -460,25 +457,9 @@ _CLIB = None
 
 def build_lib(force=False):
     """Compile sparse_dp.c next to this file and return the library path."""
-    src = os.path.join(_HERE, "sparse_dp.c")
-    out = os.path.join(_HERE, "libsparse_dp.so")
-    if not force and os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
-        return out
-    base = ["cc", "-O3", "-shared", "-fPIC", src, "-o", out]
-    attempts = []
-    if sys.platform == "darwin":
-        for sdk in sorted(glob.glob("/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk")):
-            attempts.append(base + ["-isysroot", sdk])
-        attempts.append(base)
-    else:
-        attempts += [base + ["-march=native", "-fopenmp"], base + ["-fopenmp"], base]
-    err = None
-    for cmd in attempts:
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode == 0:
-            return out
-        err = r.stderr
-    raise RuntimeError("could not build the sparse DP kernel: %s" % err)
+    from . import cbuild
+    return cbuild.build(os.path.join(_HERE, "sparse_dp.c"), os.path.join(_HERE, "libsparse_dp.so"), plain=True,
+                        force=force)
 
 
 def clib():

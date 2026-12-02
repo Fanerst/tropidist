@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import ctypes
 import os
-import subprocess
-import sys
 import time
 
 import numpy as np
@@ -19,23 +17,8 @@ _LIB = None
 def lib():
     global _LIB
     if _LIB is None:
-        src = os.path.join(_HERE, "isd.c")
-        out = os.path.join(_HERE, "libisd.so")
-        if not (os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src)):
-            base = ["cc", "-O3", "-shared", "-fPIC", src, "-o", out]
-            if sys.platform == "darwin":
-                attempts = [base + ["-isysroot", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"], base]
-            else:
-                attempts = [base + ["-march=native", "-fopenmp"], base + ["-fopenmp"]]
-            err = None
-            for cmd in attempts:
-                r = subprocess.run(cmd, capture_output=True, text=True)
-                if r.returncode == 0:
-                    break
-                err = r.stderr
-            else:
-                raise RuntimeError(f"could not build isd: {err}")
-        L = ctypes.CDLL(out)
+        from . import cbuild
+        L = ctypes.CDLL(cbuild.build(os.path.join(_HERE, "isd.c"), os.path.join(_HERE, "libisd.so")))
         L.isd_search.restype = ctypes.c_int
         L.isd_num_threads.restype = ctypes.c_int
         _LIB = L

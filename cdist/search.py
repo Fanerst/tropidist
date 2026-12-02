@@ -5,8 +5,6 @@ import ctypes
 import math
 import os
 import random
-import subprocess
-import sys
 import time
 
 import numpy as np
@@ -19,22 +17,8 @@ DMAX = 40               # largest threshold the kernel can search (its DMAX)
 
 
 def _build():
-    src = os.path.join(_HERE, "gmitm.c")
-    out = os.path.join(_HERE, "libgmitm.so")
-    if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
-        return out
-    base = ["cc", "-O3", "-shared", "-fPIC", src, "-o", out]
-    if sys.platform == "darwin":
-        attempts = [base + ["-isysroot", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"], base]
-    else:
-        attempts = [base + ["-march=native", "-fopenmp"], base + ["-fopenmp"]]
-    err = None
-    for cmd in attempts:
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode == 0:
-            return out
-        err = r.stderr
-    raise RuntimeError(f"could not build gmitm: {err}")
+    from . import cbuild
+    return cbuild.build(os.path.join(_HERE, "gmitm.c"), os.path.join(_HERE, "libgmitm.so"))
 
 
 _LEDGER = (None, 0, 1)

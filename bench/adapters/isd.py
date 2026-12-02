@@ -48,11 +48,8 @@ def _load_library(isd, deadline):
     os.makedirs(build_root, exist_ok=True)
     build_dir = tempfile.TemporaryDirectory(prefix="isd-build-", dir=build_root)
     out = os.path.join(build_dir.name, "libisd.so")
-    base = ["cc", "-O3", "-shared", "-fPIC", src, "-o", out]
-    if sys.platform == "darwin":
-        attempts = [base + ["-isysroot", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"], base]
-    else:
-        attempts = [base + ["-march=native", "-fopenmp"], base + ["-fopenmp"]]
+    from cdist import cbuild
+    attempts = cbuild.attempts(src, out)
     errors = []
     try:
         for cmd in attempts:
